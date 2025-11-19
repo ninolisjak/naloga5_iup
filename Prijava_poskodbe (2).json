@@ -1,0 +1,296 @@
+{
+  "name": "Prijava_poskodbe",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "prijava-poskodbe",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        16,
+        -176
+      ],
+      "id": "e371cffc-5ab5-4030-930e-299b488b00f4",
+      "name": "Webhook",
+      "webhookId": "758f4b73-ae9a-4bfb-a7a2-aae7fa3a0e69"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"openai/gpt-4o-mini\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Si strokovnjak za varnost pri delu. Vrni samo eno besedo: low, medium ali high.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Na podlagi opisa incidenta oceni resnost: {{ $json[\"body\"][\"opis\"] }}\"\n    }\n  ],\n  \"temperature\": 0\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "2a259d58-b85c-495d-bbc5-940c0eded630",
+      "name": "AI_Ocena_Resnosti",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json[\"choices\"][0][\"message\"][\"content\"] }}",
+                    "rightValue": "low",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "f30548f3-4227-4442-85bc-9556ff70adcc"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6e6e0f07-d5b1-46e9-874f-5d969bd48ca1",
+                    "leftValue": "={{ $json[\"choices\"][0][\"message\"][\"content\"] }}",
+                    "rightValue": "medium",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ba121294-7749-4b6c-b4fc-1cde5f5e6773",
+                    "leftValue": "={{ $json[\"choices\"][0][\"message\"][\"content\"] }}",
+                    "rightValue": "high",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "54888200-5bad-400b-be27-d673a7a548f7",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        848,
+        -16
+      ],
+      "id": "5a68232d-bc25-4d61-9969-59c46f9a5318",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        112
+      ],
+      "id": "edb93965-fb93-4fdf-aa99-7f5707e3cfd2",
+      "name": "Wait",
+      "webhookId": "009fb853-6379-43d4-85de-97c1dedf80dd"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"Incident confirmed and resolved by user\",\n  \"severity\": \"high\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        848,
+        192
+      ],
+      "id": "8c6f41e0-c848-474b-9560-e9bea86448cd",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "61f54cef-e78c-4cff-9aae-3f5ad2c2df66",
+      "name": "Wait1",
+      "webhookId": "b7a4a035-e46d-438c-aa88-8166645ac535"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "localhost:5678",
+            "user-agent": "curl/8.14.1",
+            "accept": "*/*",
+            "content-type": "application/json",
+            "content-length": "115"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "id": "INC-001",
+            "prijavitelj": "Janez Novak",
+            "lokacija": "Hala 2",
+            "opis": "Zdrs na mokri površini, udarec v koleno."
+          },
+          "webhookUrl": "http://localhost:5678/webhook-test/prijava-poskodbe",
+          "executionMode": "test"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI_Ocena_Resnosti",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI_Ocena_Resnosti": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "wMuRqjIXCvaCmu4b"
+  },
+  "versionId": "5ba69145-e967-49f0-b4a6-1df3892c31e8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "96141a30ad5f4d91f35d40e1fc87c072f9fa42cb2a691aabd064b9cc1afe4382"
+  },
+  "id": "B5ctzsPeccPmSTfB",
+  "tags": []
+}

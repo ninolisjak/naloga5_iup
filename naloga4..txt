@@ -1,0 +1,92 @@
+curl -X POST http://localhost:5678/webhook-test/prijava-poskodbe -H "Content-Type: application/json" -d "{\"id\":\"INC-001\",\"prijavitelj\":\"Janez Novak\",\"lokacija\":\"Hala 2\",\"opis\":\"Zdrs na mokri površini, udarec v koleno.\"}"
+
+// za listen za POST Webhook
+
+
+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
+//key za api
+
+
+{
+  "model": "openai/gpt-4o-mini",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Si strokovnjak za varnost pri delu. Vrni samo eno besedo: low, medium ali high."
+    },
+    {
+      "role": "user",
+      "content": "Na podlagi opisa incidenta oceni resnost: {{ $json["body"]["opis"] }}"
+    }
+  ],
+  "temperature": 0
+}
+
+
+//original AI_Ocena text za json
+
+
+{
+  "model": "openai/gpt-4o-mini",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Si strokovnjak za varnost pri delu. Vrni samo eno besedo: low, medium ali high."
+    },
+    {
+      "role": "user",
+      "content": "Na podlagi opisa incidenta oceni resnost: Zlom noge, huda poškodba, kri povsod, urgentna medicinska pomoč."
+    }
+  ],
+  "temperature": 0
+}
+
+
+
+//json za test HIGH PRIO
+
+
+
+curl -X POST "http://localhost:5678/webhook/prijava-poskodbe" ^
+  -H "Content-Type: application/json" ^
+  -d "{\"id\":\"INC-001\",\"prijavitelj\":\"Janez Novak\",\"lokacija\":\"Hala 2\",\"opis\":\"Zdrs na mokri površini, udarec v koleno.\",\"executionMode\":\"production\"}"
+
+
+//webhook za discord error
+
+
+curl -X POST http://localhost:5678/webhook-test/ai-3-agenti-resnost ^
+  -H "Content-Type: application/json" ^
+  -d "{\"id\":\"INC-001\",\"prijavitelj\":\"Janez Novak\",\"lokacija\":\"Hala 2\",\"opis\":\"Zdrs na mokri površini, udarec v koleno.\",\"executionMode\":\"production\"}"
+
+
+//curl za 3 agente
+
+
+const agent1 = $json;
+
+const bodyObj = {
+  model: "openai/gpt-4o-mini",
+  messages: [
+    {
+      role: "system",
+      content: "Ti si varnostni strokovnjak (agent 2)."
+    },
+    {
+      role: "user",
+      content: "Predlog agenta 1: " + agent1.choices[0].message.content
+    }
+  ]
+};
+
+// 🔥 PRETVORIMO v JSON STRING !!! (ključno!)
+const jsonString = JSON.stringify(bodyObj);
+
+return [{
+  json: {
+    body: jsonString
+  }
+}];
+
+
+//working js code #0

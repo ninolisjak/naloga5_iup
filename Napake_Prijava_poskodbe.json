@@ -1,0 +1,60 @@
+{
+  "name": "Napake_Prijava_poskodbe",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        -96
+      ],
+      "id": "c0ef4d96-d4d2-4389-867f-8b479919ea3a",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/1440702658548596870/SnD_0SEcMzq-BEQ8OFtZBBdNBiCqsjtYopUC8C8mGHxTadkvKuHn2i4AfLrAoJleWx5N",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"content\": \"Napaka v workflowu Prijava_poskodbe.\\nPodrobnosti: {{ $json.error.message || 'neznana napaka' }}\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -48,
+        -96
+      ],
+      "id": "1c39fb07-e4b2-49e6-9c0f-453fcd32c7ed",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "c21fb36a-2a15-436d-953e-a935faeae73f",
+  "meta": {
+    "instanceId": "96141a30ad5f4d91f35d40e1fc87c072f9fa42cb2a691aabd064b9cc1afe4382"
+  },
+  "id": "wMuRqjIXCvaCmu4b",
+  "tags": []
+}

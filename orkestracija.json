@@ -1,0 +1,282 @@
+{
+  "name": "orkestracija",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-3-agenti-resnost",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": "={{ true }}{\n  \"id\": \"INC-001\",\n  \"prijavitelj\": \"Janez Novak\",\n  \"lokacija\": \"Hala 2\",\n  \"opis\": \"Zdrs na mokri površini, udarec v koleno.\"\n}\n"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -304,
+        -32
+      ],
+      "id": "635b0c04-43cf-4320-9fdc-6467080a99b1",
+      "name": "Webhook",
+      "webhookId": "a53def56-9539-47e0-a853-b7819b93d904"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "HTTP-Referer",
+              "value": "http://localhost"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"openai/gpt-4o-mini\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Ti si varnostni strokovnjak (agent 1). Analiziraš opis incidenta in PREDLAGAŠ resnost. Vrni izključno JSON oblike: {\\\"severity\\\": \\\"low|medium|high\\\", \\\"analysis\\\": \\\"kratka razlaga\\\"}.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Opis incidenta: {{$json.body.opis}}\"\n    }\n  ],\n  \"temperature\": 0\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        112,
+        -32
+      ],
+      "id": "e4be0ebf-2992-4c6e-b2a6-0ace7ff64515",
+      "name": "Agent1_analiza"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "HTTP-Referer",
+              "value": "http://localhost"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{$json.body}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        576,
+        -16
+      ],
+      "id": "0a3eaf88-adfa-4a9c-b85a-06216c34a838",
+      "name": "Agent2_Rev"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{$json.body}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1024,
+        -16
+      ],
+      "id": "d10a1881-203e-401b-ba11-ea4abbd58ab6",
+      "name": "Agent3_odlocitev"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"severity\": \"{{$json.severity}}\",\n  \"agent2\": \"{{$json.agent2}}\",\n  \"agent3\": \"{{$json.agent3}}\",\n  \"opis\": \"{{$json.opis}}\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1312,
+        -16
+      ],
+      "id": "d62d5920-3c02-4fc0-b91a-7ec54729e6b5",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const opis = $json.opis;     // vedno DELA\nconst agent1 = $json;        // vsebuje agent1 AI output\n\nconst bodyObj = {\n  model: \"openai/gpt-4o-mini\",\n  messages: [\n    {\n      role: \"system\",\n      content: \"Ti si varnostni strokovnjak (agent 2).\"\n    },\n    {\n      role: \"user\",\n      content: \"Predlog agenta 1: \" + agent1.choices[0].message.content\n    }\n  ]\n};\n\nreturn [\n  {\n    json: {\n      body: JSON.stringify(bodyObj),\n      opis        // gremo naprej\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        -16
+      ],
+      "id": "0432d396-78b3-4334-b0c4-ea0d9508b604",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const agent2 = $json;\n\nconst bodyObj = {\n  model: \"openai/gpt-4o-mini\",\n  messages: [\n    {\n      role: \"system\",\n      content: \"Ti si končni odločevalec (agent 3).\"\n    },\n    {\n      role: \"user\",\n      content:\n        \"Opis: \" + agent2.opis +\n        \"\\n\\nPredlog agenta 2: \" + agent2.choices[0].message.content\n    }\n  ]\n};\n\nreturn [{ json: { body: JSON.stringify(bodyObj) } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        0
+      ],
+      "id": "be867403-128c-40c3-9e26-fc4c8c81b01a",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3be8637c-2627-45a6-8f8b-5f2cc4e79b68",
+              "name": "opis",
+              "value": "={{ $json.body.opis }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -96,
+        -16
+      ],
+      "id": "8eb769a2-81e0-4061-8e47-d58d0aebc186",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent1_analiza": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent2_Rev": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent3_odlocitev": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Agent2_Rev",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Agent3_odlocitev",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Agent1_analiza",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "936f0976-a114-4d76-aab2-d4cc35056b26",
+  "meta": {
+    "instanceId": "96141a30ad5f4d91f35d40e1fc87c072f9fa42cb2a691aabd064b9cc1afe4382"
+  },
+  "id": "NOXUj7N39BugL400",
+  "tags": []
+}
